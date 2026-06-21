@@ -6,7 +6,6 @@ namespace TechAir_Backend_API.DTO
 {
     public class CreateWorkOrderDTO
     {     
-        public int Id { get; set; }    
 
         [Required]
         [MaxLength(200)]
@@ -20,7 +19,7 @@ namespace TechAir_Backend_API.DTO
         public DateTime CreationDate { get; set; } = DateTime.UtcNow;
         public DateTime CompletionDate { get; set; } 
 
-        public int MaintenancePlanId {get; set;}
+        public int? MaintenancePlanId {get; set;}
 
 
         [Required]
@@ -54,6 +53,16 @@ namespace TechAir_Backend_API.DTO
         public int AssetTypeId {get; set;}
         public string AssetTypeName {get; set;} = string.Empty;
 
+    }
 
+    public class WorkOrderDTO
+    {
+        public int Id {get; set;}
+        public WorkOrderType Type {get; set;}
+        public WorkOrderStatus Status {get; set;}
+        public WorkOrderPriority Priority {get; set;}
+
+        public DateTime CreationDate { get; set; } 
+        public DateTime? CompletionDate { get; set; } 
     }
 }

@@ -44,7 +44,7 @@ namespace TechAir_Backend_API.Models.Entities
         public DateTime CreationDate { get; set; } = DateTime.UtcNow;
         public DateTime? CompletionDate { get; set; } 
 
-        public int MaintenancePlanId{get; set;}
+        public int? MaintenancePlanId{get; set;}
 
         [ForeignKey("MaintenancePlanId")]
         public MaintenancePlan? MaintenancePlan{get; set;}

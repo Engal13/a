@@ -25,7 +25,7 @@ namespace TechAir_Backend_API.Controllers
                 .Include(w => w.Client)
                 .Include(w => w.MaintenancePlan)
                 .Include(w => w.Asset)
-                    .ThenInclude(a => a.AssetType)
+                    .ThenInclude(a => a!.AssetType)
                 .FirstOrDefaultAsync(w => w.Id == id);
 
 
@@ -56,6 +56,18 @@ namespace TechAir_Backend_API.Controllers
                 CompletionDate = WorkOrder.CompletionDate
             };
 
+            return Ok(WorkOrderDetailDTO);
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<WorkOrderDTO>> GetWorkOrder()
+        {
+            var WorkOrder = await _context.WorkOrders.ToListAsync();
+            if(!WorkOrder.Any())
+            {
+                NotFound("Not WorkOrder found");
+            }
+
             return Ok(WorkOrder);
         }
         [HttpPost]
@@ -78,13 +90,9 @@ namespace TechAir_Backend_API.Controllers
                 Description = workOrderDTO.Description,
                 Type = workOrderDTO.Type,
                 Priority = workOrderDTO.Priority,
-                CompletionDate = workOrderDTO.CompletionDate,
                 MaintenancePlanId = workOrderDTO.MaintenancePlanId,
                 ClientId = workOrderDTO.ClientId,
                 AssetId = workOrderDTO.AssetId,
-
-                Status = WorkOrderStatus.Pending,
-                CreationDate = DateTime.UtcNow,
 
             };
 
