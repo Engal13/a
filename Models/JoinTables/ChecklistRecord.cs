@@ -7,8 +7,8 @@ namespace TechAir_Backend_API.Models.JoinTables
 {   
     public enum ItemStatus
     {
-        NotCompleted,
-        Completed
+        NotCompleted = 1,
+        Completed = 2
     }
 
     [PrimaryKey(nameof(WorkOrderId), nameof(ChecklistItemId))]

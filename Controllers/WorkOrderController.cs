@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using TechAir_Backend_API.Models.Entities;
 using TechAir_Backend_API.DTO;
 using TechAir_Backend_API.Data;
-using System.Runtime.InteropServices;
 using TechAir_Backend_API.Extensions;
 
 namespace TechAir_Backend_API.Controllers
@@ -31,7 +30,7 @@ namespace TechAir_Backend_API.Controllers
 
             if(WorkOrder == null)
             {
-                return NotFound($"WorkOrder: {id} doesn't exists");
+                return NotFound($"Work Order: {id} doesn't exists");
             }
 
             var WorkOrderDetailDTO = new WorkOrderDetailDTO
@@ -39,6 +38,8 @@ namespace TechAir_Backend_API.Controllers
                 Id = WorkOrder.Id,
                 Status = WorkOrder.Status,
                 Priority = WorkOrder.Priority,
+                Description = WorkOrder.Description,
+                Type = WorkOrder.Type,
 
                 AssetId = WorkOrder.AssetId,
                 Serial = WorkOrder.Asset!.Serial,
@@ -60,21 +61,71 @@ namespace TechAir_Backend_API.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<WorkOrderDTO>> GetWorkOrder()
+        public async Task<ActionResult<IEnumerable<WorkOrderDTO>>> GetWorkOrder()
         {
-            var WorkOrder = await _context.WorkOrders.ToListAsync();
+            var WorkOrder = await _context.WorkOrders
+                .Select(w => new WorkOrderDTO
+                {
+                    Id = w.Id,
+                    Status = w.Status,
+                    Priority = w.Priority,
+                    CreationDate = w.CreationDate,
+                    CompletionDate = w.CompletionDate
+                }).ToListAsync();
+
             if(!WorkOrder.Any())
             {
-                NotFound("Not WorkOrder found");
+                return NotFound($"Not Work Orders found");
             }
 
             return Ok(WorkOrder);
         }
+
+        [HttpGet("search")]
+        public async Task<ActionResult<IEnumerable<WorkOrderDTO>>> SearchWorkOrder(
+            [FromQuery] int? id,
+            [FromQuery] string? AssetName,
+            [FromQuery] string? ClientName)
+        {
+            var query = _context.WorkOrders.AsQueryable();
+
+            if(!id.HasValue)
+            {
+                query = _context.WorkOrders.Where(w => w.Id == id);
+            }
+
+            if(!string.IsNullOrWhiteSpace(ClientName))
+            {
+                query = _context.WorkOrders.Where(w => w.Client!.Name.Contains(ClientName));
+            }
+
+            if(!string.IsNullOrWhiteSpace(AssetName))
+            {
+                query = _context.WorkOrders.Where(w => w.Asset!.AssetType!.Name.Contains(AssetName) ||  w.Asset.Serial.Contains(AssetName));
+            }
+
+            var WorkOrderDTO = await query.Select(w => new WorkOrderDTO
+            {
+                Id = w.Id,
+                Status = w.Status,
+                Priority = w.Priority,
+                CreationDate = w.CreationDate,
+                CompletionDate = w.CompletionDate
+
+            }).ToListAsync();
+
+            if(!WorkOrderDTO.Any())
+            {
+                return NotFound("No work orders found matching the search criteria.");
+            }
+
+            return Ok(WorkOrderDTO);
+        }
+        
         [HttpPost]
         public async Task<ActionResult<WorkOrder>> CreateWorkOrder(CreateWorkOrderDTO workOrderDTO)
         {
 
-            
             if(!await _context.Clients.IsActiveAndExistsAsync(workOrderDTO.ClientId))
             {
                 return BadRequest("The client doenst exits or is inactive");
@@ -101,6 +152,28 @@ namespace TechAir_Backend_API.Controllers
             await _context.SaveChangesAsync();
 
             return CreatedAtAction(nameof(GetWorkOrderDetail), new {id = newWorkOrder.Id}, newWorkOrder);
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateOrder(int id, UpdateWorkOderDTO updateWorkOderDTO)
+        {
+            var WorkOrder = await _context.WorkOrders.FindAsync(id);
+
+            if(WorkOrder == null)
+            {
+                return NotFound($"Work Order: {id} doesn't exists");
+            }
+
+            WorkOrder.Status = updateWorkOderDTO.NewStatus;
+
+            if(WorkOrder.Status == WorkOrderStatus.Completed)
+            {
+                WorkOrder.CompletionDate = DateTime.UtcNow;
+            }
+
+            await _context.SaveChangesAsync();
+
+            return NoContent();
         }
     }
 }

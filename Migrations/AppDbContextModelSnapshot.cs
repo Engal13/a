@@ -184,6 +184,11 @@ namespace TechAir_Backend_API.Migrations
                     b.Property<DateTime?>("LastMaintenanceDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("MaintenancePlanName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateTime?>("NextMaintenanceDate")
                         .HasColumnType("datetime2");
 
@@ -211,8 +216,9 @@ namespace TechAir_Backend_API.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("Type")
-                        .HasColumnType("int");
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("UploadDate")
                         .HasColumnType("datetime2");
@@ -295,6 +301,9 @@ namespace TechAir_Backend_API.Migrations
                     b.Property<int>("AssetId")
                         .HasColumnType("int");
 
+                    b.Property<int>("ClientId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("CompletionDate")
                         .HasColumnType("datetime2");
 
@@ -305,6 +314,9 @@ namespace TechAir_Backend_API.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("MaintenancePlanId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Priority")
                         .IsRequired()
@@ -322,6 +334,10 @@ namespace TechAir_Backend_API.Migrations
 
                     b.HasIndex("AssetId");
 
+                    b.HasIndex("ClientId");
+
+                    b.HasIndex("MaintenancePlanId");
+
                     b.ToTable("WorkOrders");
                 });
 
@@ -338,8 +354,9 @@ namespace TechAir_Backend_API.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
-                    b.Property<int>("Status")
-                        .HasColumnType("int");
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("WorkOrderId", "ChecklistItemId");
 
@@ -366,7 +383,7 @@ namespace TechAir_Backend_API.Migrations
 
                     b.HasIndex("WorkOrderId");
 
-                    b.ToTable("workOrderSpareParts");
+                    b.ToTable("WorkOrderSpareParts");
                 });
 
             modelBuilder.Entity("TechAir_Backend_API.Models.JoinTables.WorkOrderTechnician", b =>
@@ -461,7 +478,21 @@ namespace TechAir_Backend_API.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("TechAir_Backend_API.Models.Entities.Client", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TechAir_Backend_API.Models.Entities.MaintenancePlan", "MaintenancePlan")
+                        .WithMany()
+                        .HasForeignKey("MaintenancePlanId");
+
                     b.Navigation("Asset");
+
+                    b.Navigation("Client");
+
+                    b.Navigation("MaintenancePlan");
                 });
 
             modelBuilder.Entity("TechAir_Backend_API.Models.JoinTables.ChecklistRecord", b =>

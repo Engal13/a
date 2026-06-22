@@ -6,8 +6,8 @@ namespace TechAir_Backend_API.Models.Entities
 {
     public enum PhotoType
     {
-        Before,
-        After
+        Before = 1,
+        After = 2
     }
 
     public class PhotoRecord

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace TechAir_Backend_API.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreate : Migration
+    public partial class Initial : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -33,7 +33,8 @@ namespace TechAir_Backend_API.Migrations
                     Name = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     Email = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Phone = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    ServiceAddress = table.Column<string>(type: "nvarchar(max)", nullable: false)
+                    ServiceAddress = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    IsActive = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -150,6 +151,7 @@ namespace TechAir_Backend_API.Migrations
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
+                    MaintenancePlanName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     FrequencyInDays = table.Column<int>(type: "int", nullable: false),
                     LastMaintenanceDate = table.Column<DateTime>(type: "datetime2", nullable: true),
                     NextMaintenanceDate = table.Column<DateTime>(type: "datetime2", nullable: true),
@@ -178,6 +180,8 @@ namespace TechAir_Backend_API.Migrations
                     Status = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     CreationDate = table.Column<DateTime>(type: "datetime2", nullable: false),
                     CompletionDate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    MaintenancePlanId = table.Column<int>(type: "int", nullable: true),
+                    ClientId = table.Column<int>(type: "int", nullable: false),
                     AssetId = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
@@ -189,6 +193,17 @@ namespace TechAir_Backend_API.Migrations
                         principalTable: "Assets",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_WorkOrders_Clients_ClientId",
+                        column: x => x.ClientId,
+                        principalTable: "Clients",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_WorkOrders_MaintenancePlans_MaintenancePlanId",
+                        column: x => x.MaintenancePlanId,
+                        principalTable: "MaintenancePlans",
+                        principalColumn: "Id");
                 });
 
             migrationBuilder.CreateTable(
@@ -197,7 +212,7 @@ namespace TechAir_Backend_API.Migrations
                 {
                     WorkOrderId = table.Column<int>(type: "int", nullable: false),
                     ChecklistItemId = table.Column<int>(type: "int", nullable: false),
-                    Status = table.Column<int>(type: "int", nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Notes = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false)
                 },
                 constraints: table =>
@@ -227,7 +242,7 @@ namespace TechAir_Backend_API.Migrations
                     Description = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
                     FilePath = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     UploadDate = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    Type = table.Column<int>(type: "int", nullable: false)
+                    Type = table.Column<string>(type: "nvarchar(max)", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -241,7 +256,7 @@ namespace TechAir_Backend_API.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "workOrderSpareParts",
+                name: "WorkOrderSpareParts",
                 columns: table => new
                 {
                     SparePartId = table.Column<int>(type: "int", nullable: false),
@@ -251,15 +266,15 @@ namespace TechAir_Backend_API.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_workOrderSpareParts", x => new { x.SparePartId, x.WorkOrderId });
+                    table.PrimaryKey("PK_WorkOrderSpareParts", x => new { x.SparePartId, x.WorkOrderId });
                     table.ForeignKey(
-                        name: "FK_workOrderSpareParts_SpareParts_SparePartId",
+                        name: "FK_WorkOrderSpareParts_SpareParts_SparePartId",
                         column: x => x.SparePartId,
                         principalTable: "SpareParts",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_workOrderSpareParts_WorkOrders_WorkOrderId",
+                        name: "FK_WorkOrderSpareParts_WorkOrders_WorkOrderId",
                         column: x => x.WorkOrderId,
                         principalTable: "WorkOrders",
                         principalColumn: "Id",
@@ -333,8 +348,18 @@ namespace TechAir_Backend_API.Migrations
                 column: "AssetId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_workOrderSpareParts_WorkOrderId",
-                table: "workOrderSpareParts",
+                name: "IX_WorkOrders_ClientId",
+                table: "WorkOrders",
+                column: "ClientId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_WorkOrders_MaintenancePlanId",
+                table: "WorkOrders",
+                column: "MaintenancePlanId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_WorkOrderSpareParts_WorkOrderId",
+                table: "WorkOrderSpareParts",
                 column: "WorkOrderId");
 
             migrationBuilder.CreateIndex(
@@ -350,13 +375,10 @@ namespace TechAir_Backend_API.Migrations
                 name: "ChecklistRecords");
 
             migrationBuilder.DropTable(
-                name: "MaintenancePlans");
-
-            migrationBuilder.DropTable(
                 name: "PhotoRecords");
 
             migrationBuilder.DropTable(
-                name: "workOrderSpareParts");
+                name: "WorkOrderSpareParts");
 
             migrationBuilder.DropTable(
                 name: "WorkOrderTechnicians");
@@ -375,6 +397,9 @@ namespace TechAir_Backend_API.Migrations
 
             migrationBuilder.DropTable(
                 name: "Checklists");
+
+            migrationBuilder.DropTable(
+                name: "MaintenancePlans");
 
             migrationBuilder.DropTable(
                 name: "Assets");

@@ -21,7 +21,7 @@ namespace TechAir_Backend_API.Data
 
         public DbSet<WorkOrderTechnician> WorkOrderTechnicians { get; set; }
         public DbSet<ChecklistRecord> ChecklistRecords { get; set; }
-        public DbSet<WorkOrderSparePart> workOrderSpareParts { get; set; }
+        public DbSet<WorkOrderSparePart> WorkOrderSpareParts { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -54,6 +54,8 @@ namespace TechAir_Backend_API.Data
                 .HasForeignKey(i => i.ChecklistId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            //Conversion de los precios
+
             modelBuilder.Entity<SparePart>()
                 .Property(s => s.UnitCost)
                 .HasColumnType("decimal(18.2)");
@@ -61,6 +63,8 @@ namespace TechAir_Backend_API.Data
             modelBuilder.Entity<WorkOrderSparePart>()
                 .Property(w => w.UnitCost)
                 .HasColumnType("decimal(18.2)");
+
+            //Conversion de los enums
 
             modelBuilder.Entity<WorkOrder>()
                 .Property(w => w.Status)
@@ -76,6 +80,17 @@ namespace TechAir_Backend_API.Data
 
             modelBuilder.Entity<Technician>()
                 .Property(t => t.Status)
+                .HasConversion<string>();
+
+            modelBuilder.Entity<Asset>()
+                .Property(a => a.CapacityUnit)
+                .HasConversion<string>();
+
+            modelBuilder.Entity<ChecklistRecord>()
+                .Property(ch => ch.Status)
+                .HasConversion<string>();
+            modelBuilder.Entity<PhotoRecord>()
+                .Property(ph => ph.Type)
                 .HasConversion<string>();
         }
     }

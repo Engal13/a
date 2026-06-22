@@ -5,11 +5,11 @@ namespace TechAir_Backend_API.Models.Entities
 {
     public enum CapacityUnit
     {
-        BTU,
-        HP,
-        Kw,
-        kWh,
-        Other
+        BTU = 1,
+        HP = 2,
+        Kw = 3,
+        kWh = 4,
+        Other = 5
         
     }
     public class Asset

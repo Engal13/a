@@ -65,4 +65,10 @@ namespace TechAir_Backend_API.DTO
         public DateTime CreationDate { get; set; } 
         public DateTime? CompletionDate { get; set; } 
     }
+
+    public class UpdateWorkOderDTO
+    {
+        public WorkOrderStatus NewStatus{get; set;}
+    }
 }
+

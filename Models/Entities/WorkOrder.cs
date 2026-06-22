@@ -6,25 +6,25 @@ namespace TechAir_Backend_API.Models.Entities
 {
     public enum WorkOrderStatus
     {
-        Pending,
-        InProgress,
-        PendingSparePart,
-        Completed,
-        Invoiced
+        Pending = 1,
+        InProgress = 2,
+        PendingSparePart = 3,
+        Completed = 4,
+        Invoiced = 5
     }
 
     public enum WorkOrderPriority
     {
-        Low,
-        Medium,
-        High
+        Low = 1,
+        Medium = 2,
+        High = 3
     }
 
     public enum WorkOrderType
     {
-        PreventiveMaintenance,
-        Repair,
-        Installation
+        PreventiveMaintenance = 1,
+        Repair = 2,
+        Installation = 3
     }
 
     public class WorkOrder
@@ -54,6 +54,7 @@ namespace TechAir_Backend_API.Models.Entities
 
         [ForeignKey("ClientId")]
         public Client? Client{get; set;}
+
         [Required]
         public int AssetId { get; set; }
 
