@@ -1,3 +1,4 @@
+using System.Numerics;
 using Microsoft.EntityFrameworkCore;
 using TechAir_Backend_API.DTO;
 using TechAir_Backend_API.Models.Entities;
@@ -40,6 +41,30 @@ namespace TechAir_Backend_API.Extensions
                         .Include(a => a.AssetType)
                         .Where(a => a.Client!.IsActive)
                         .FirstOrDefaultAsync(a => a.Id == id);
+        }
+    }
+
+    public static class WorkOrderExtensions
+    {
+        public static async Task<DateTime?> GetLastWorkOrder(this IQueryable<WorkOrder> query, int assetId)
+        {
+            return await query
+                    .Where(w => w.AssetId == assetId && w.Status == WorkOrderStatus.Completed)
+                    .OrderByDescending(w => w.CompletionDate)
+                    .Select(w => w.CompletionDate)
+                    .FirstOrDefaultAsync();
+        }
+    }
+
+    public static class MaintenancePlanExtension
+    {
+        public static async Task<MaintenancePlan?> GetActiveByIdAsync(this IQueryable<MaintenancePlan> query, int id)
+        {
+        return await query.FirstOrDefaultAsync(m => m.Id == id && m.IsPlanActive);
+        }   
+        public static async Task<bool> IsActiveAndBelongsToAssetAsync(this IQueryable<MaintenancePlan> query, int PlanId, int AssetId )
+        {
+            return await query.AnyAsync(m => m.Id == PlanId && m.IsPlanActive && m.AssetId == AssetId);
         }
     }
 }

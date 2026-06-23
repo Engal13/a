@@ -5,6 +5,7 @@ using TechAir_Backend_API.DTO;
 using TechAir_Backend_API.Data;
 using System.Runtime.InteropServices;
 using TechAir_Backend_API.Extensions;
+using System.ClientModel;
 
 namespace TechAir_Backend_API.Controllers
 {
@@ -22,7 +23,7 @@ namespace TechAir_Backend_API.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<ClientListDTO>>> GetClient()
         {
-            var Client = await  _context.Clients
+            List<ClientListDTO> Client = await  _context.Clients
             .Where(c => c.IsActive)
             .Select(c => new ClientListDTO
             {
@@ -47,7 +48,7 @@ namespace TechAir_Backend_API.Controllers
         [HttpGet("{Id}")]
         public async Task<ActionResult<ClientDetailDTO>> GetClientDetail(int Id)
         {
-            var Client = await  _context.Clients
+            ClientDetailDTO? Client = await  _context.Clients
             .Include(c => c.Assets)
             .Where(c => c.Id == Id)
             .Where(c => c.IsActive)
@@ -85,7 +86,7 @@ namespace TechAir_Backend_API.Controllers
             }
 
 
-            var Assets = await _context.Assets
+            List<AssetSummaryDTO> Assets = await _context.Assets
             .Where(a => a.ClientId == id)
             .GetAssetSummaries()
             .ToListAsync();
@@ -100,7 +101,7 @@ namespace TechAir_Backend_API.Controllers
             {
                 return Conflict("This email already exists");
             }
-            var newClient = new Client
+            Client newClient = new()
             {
                 Name = clientDTO.Name,
                 Email = clientDTO.Email,
@@ -116,7 +117,7 @@ namespace TechAir_Backend_API.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateClient(int id, ClientUpdateDTO updateDTO)
         {
-            var client = await _context.Clients.getActiveByIdAsync(id);
+            Client? client = await _context.Clients.getActiveByIdAsync(id);
 
             if (client == null)
             {
@@ -135,7 +136,7 @@ namespace TechAir_Backend_API.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteClient(int id)
         {
-            var client = await _context.Clients.getActiveByIdAsync(id);
+            Client? client = await _context.Clients.getActiveByIdAsync(id);
 
             if(client == null)
             {
@@ -155,7 +156,7 @@ namespace TechAir_Backend_API.Controllers
              [FromQuery] string? Email)
              
         {
-            var query = _context.Clients
+            IQueryable<Client> query = _context.Clients
             .Where(c => c.IsActive)
             .AsQueryable();
             if (!string.IsNullOrWhiteSpace(Name))
@@ -171,7 +172,7 @@ namespace TechAir_Backend_API.Controllers
                query = query.Where(c => c.Email.Contains(Email));
             }
 
-            var client = await query.Select(c => new ClientListDTO
+            List<ClientListDTO> client = await query.Select(c => new ClientListDTO
             {
                 Id = c.Id,
                 Name = c.Name,

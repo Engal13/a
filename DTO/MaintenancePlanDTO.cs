@@ -12,7 +12,7 @@ namespace TechAir_Backend_API.DTO
         [Required]
         public int FrequencyInDays { get; set; } 
         
-        public DateTime LastMaintenanceDate { get; set; }
+        public DateTime? LastMaintenanceDate { get; set; }
         public DateTime NextMaintenanceDate { get; set; }
 
         [Required]

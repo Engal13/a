@@ -22,21 +22,42 @@ namespace TechAir_Backend_API.Controllers
         [HttpPost]
         public async Task<ActionResult<MaintenancePlanDTO>> CreateMaintenance(CreateMaintenancePlanDTO Plan)
         {
-            if(await _context.MaintenancePlans.AnyAsync(m => m.MaintenancePlanName == Plan.MaintenancePlanName))
+            if (await _context.MaintenancePlans.AnyAsync(m => m.MaintenancePlanName == Plan.MaintenancePlanName))
             {
                 return Conflict($"The name of: {Plan.MaintenancePlanName} has already been used");
             }
-            
-            var NewPlan = new MaintenancePlan
+
+
+            DateTime? lastCompletionDate = await _context.WorkOrders.GetLastWorkOrder(Plan.AssetId);
+
+            DateTime baseDate = DateTime.UtcNow;
+
+            if(Plan.LastMaintenanceDate.HasValue)
+            {
+        
+                baseDate = Plan.LastMaintenanceDate.Value;
+            }
+            else if (lastCompletionDate.HasValue)
+            {
+                baseDate = lastCompletionDate.Value;
+            }
+           
+
+            MaintenancePlan NewPlan = new()
             {
                 MaintenancePlanName = Plan.MaintenancePlanName,
                 FrequencyInDays = Plan.FrequencyInDays,
 
+
                 AssetId = Plan.AssetId,
-                NextMaintenanceDate = Plan.LastMaintenanceDate.AddDays(Plan.FrequencyInDays)
+                LastMaintenanceDate = baseDate,
+                NextMaintenanceDate = baseDate.AddDays(Plan.FrequencyInDays)
             };
 
-            var response = new MaintenancePlanDTO
+            _context.MaintenancePlans.Add(NewPlan);
+            await _context.SaveChangesAsync();
+
+            MaintenancePlanDTO response = new()
             {
                 Id = NewPlan.Id,
                 Name = NewPlan.MaintenancePlanName,
@@ -48,6 +69,50 @@ namespace TechAir_Backend_API.Controllers
 
             return Ok(response);
         }
+
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<MaintenancePlanDTO>>> GetMaintenancePlans()
+        {
+
+            List<MaintenancePlanDTO> maintenancePlanDTOs = await _context.MaintenancePlans
+            .Where(m => m.IsPlanActive)
+            .Select(m => new MaintenancePlanDTO
+            {
+                Id = m.Id,
+                Name = m.MaintenancePlanName,
+                FrequencyInDays = m.FrequencyInDays,
+                LastMaintenanceDate = m.LastMaintenanceDate,
+                NextMaintenanceDate = m.NextMaintenanceDate
+            }).ToListAsync();
+
+            if (!maintenancePlanDTOs.Any())
+            {
+                return NotFound("Not Maintenance found");
+            }
+
+            return Ok(maintenancePlanDTOs);
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteMaintenancePlan(int id)
+        {
+            
+            MaintenancePlan? plan = await _context.MaintenancePlans.GetActiveByIdAsync(id);
+
+            if (plan == null)
+            {
+                return NotFound($"Maintenance Plan with id: {id} not found or is already inactive");
+            }
+
+            // Aplicamos el Soft Delete
+            plan.IsPlanActive = false;
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
     }
+
+
 }
+
 

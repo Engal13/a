@@ -6,8 +6,6 @@ namespace TechAir_Backend_API.DTO
 {
     public class CreateAssetDTO
     {
-        
-        public int Id { get; set; }
 
         [Required(ErrorMessage = "Serial can't be empty")]
         [MaxLength(100)]
@@ -66,6 +64,11 @@ namespace TechAir_Backend_API.DTO
     {
         public int Id {get; set;}
         public string Name{get; set;} = string.Empty;
+    }
+
+    public class CreateAssetType
+    {
+        public string Name {get; set;} = string.Empty;
     }
     
 }

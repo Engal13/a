@@ -20,7 +20,7 @@ namespace TechAir_Backend_API.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<AssetTypeListDTO>>> GetAssetTypes()
         {
-            var types = await _context.AssetTypes
+            List<AssetTypeListDTO> types = await _context.AssetTypes
                 .Select(at => new AssetTypeListDTO 
                 { 
                     Id = at.Id, 
@@ -28,7 +28,25 @@ namespace TechAir_Backend_API.Controllers
                 })
                 .ToListAsync();
 
+            if(!types.Any()) NotFound($"Not assets types found");
+
             return Ok(types);
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<AssetType>> CreateAssetType(CreateAssetType type)
+        {
+            if(await _context.AssetTypes.AnyAsync(at => at.Name == type.Name)) return Conflict($"The type {type.Name} already exists" );
+
+            AssetType newType = new()
+            {
+                Name = type.Name   
+            };
+
+            _context.AssetTypes.Add(newType);
+            await _context.SaveChangesAsync();
+
+            return CreatedAtAction(nameof(GetAssetTypes), new {id = newType.Id}, newType);
         }
     }
 }

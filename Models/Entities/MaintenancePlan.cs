@@ -19,6 +19,8 @@ namespace TechAir_Backend_API.Models.Entities
         public DateTime? LastMaintenanceDate { get; set; }
         public DateTime? NextMaintenanceDate { get; set; }
 
+        public bool IsPlanActive{get; set;} = true;
+
         [Required]
         public int AssetId { get; set; } 
 

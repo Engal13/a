@@ -20,7 +20,7 @@ namespace TechAir_Backend_API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<WorkOrderDetailDTO>> GetWorkOrderDetail(int id)
         {
-            var WorkOrder = await _context.WorkOrders
+            WorkOrder? WorkOrder = await _context.WorkOrders
                 .Include(w => w.Client)
                 .Include(w => w.MaintenancePlan)
                 .Include(w => w.Asset)
@@ -33,7 +33,7 @@ namespace TechAir_Backend_API.Controllers
                 return NotFound($"Work Order: {id} doesn't exists");
             }
 
-            var WorkOrderDetailDTO = new WorkOrderDetailDTO
+            WorkOrderDetailDTO WorkOrderDetailDTO = new()
             {
                 Id = WorkOrder.Id,
                 Status = WorkOrder.Status,
@@ -63,7 +63,7 @@ namespace TechAir_Backend_API.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<WorkOrderDTO>>> GetWorkOrder()
         {
-            var WorkOrder = await _context.WorkOrders
+            List<WorkOrderDTO> WorkOrder = await _context.WorkOrders
                 .Select(w => new WorkOrderDTO
                 {
                     Id = w.Id,
@@ -87,24 +87,24 @@ namespace TechAir_Backend_API.Controllers
             [FromQuery] string? AssetName,
             [FromQuery] string? ClientName)
         {
-            var query = _context.WorkOrders.AsQueryable();
+            IQueryable<WorkOrder> query = _context.WorkOrders.AsQueryable();
 
-            if(!id.HasValue)
+            if(id.HasValue)
             {
-                query = _context.WorkOrders.Where(w => w.Id == id);
+                query = query.Where(w => w.Id == id);
             }
 
             if(!string.IsNullOrWhiteSpace(ClientName))
             {
-                query = _context.WorkOrders.Where(w => w.Client!.Name.Contains(ClientName));
+                query = query.Where(w => w.Client!.Name.Contains(ClientName));
             }
 
             if(!string.IsNullOrWhiteSpace(AssetName))
             {
-                query = _context.WorkOrders.Where(w => w.Asset!.AssetType!.Name.Contains(AssetName) ||  w.Asset.Serial.Contains(AssetName));
+                query = query.Where(w => w.Asset!.AssetType!.Name.Contains(AssetName) ||  w.Asset.Serial.Contains(AssetName));
             }
 
-            var WorkOrderDTO = await query.Select(w => new WorkOrderDTO
+            List<WorkOrderDTO> WorkOrderDTO = await query.Select(w => new WorkOrderDTO
             {
                 Id = w.Id,
                 Status = w.Status,
@@ -135,8 +135,12 @@ namespace TechAir_Backend_API.Controllers
             {
                 return BadRequest($"Asset: {workOrderDTO.AssetId} doenst dont belong to the client{workOrderDTO.ClientId}");
             }
+            if(workOrderDTO.MaintenancePlanId.HasValue && !await _context.MaintenancePlans.IsActiveAndBelongsToAssetAsync(workOrderDTO.MaintenancePlanId.Value, workOrderDTO.AssetId))
+            {
+                return BadRequest($"The Maintenance Plan {workOrderDTO.MaintenancePlanId} does not exist, is inactive, or belongs to a different Asset.");
+            }
 
-            var newWorkOrder = new WorkOrder
+            WorkOrder newWorkOrder = new()
             {
                 Description = workOrderDTO.Description,
                 Type = workOrderDTO.Type,
@@ -157,7 +161,7 @@ namespace TechAir_Backend_API.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateOrder(int id, UpdateWorkOderDTO updateWorkOderDTO)
         {
-            var WorkOrder = await _context.WorkOrders.FindAsync(id);
+            WorkOrder? WorkOrder = await _context.WorkOrders.FindAsync(id);
 
             if(WorkOrder == null)
             {

@@ -23,7 +23,7 @@ namespace TechAir_Backend_API.Controllers
         public async Task<ActionResult<IEnumerable<AssetSummaryDTO>>> GetAsset()
         {
             
-            var Asset = await _context.Assets
+            List<AssetSummaryDTO> Asset = await _context.Assets
             .Where(a => a.Client!.IsActive)
             .GetAssetSummaries()
             .ToListAsync();
@@ -43,7 +43,7 @@ namespace TechAir_Backend_API.Controllers
              [FromQuery] string? model)
         {
            
-            var query = _context.Assets
+            IQueryable<Asset> query = _context.Assets
                 .Where(a => a.Client!.IsActive)
                 .AsQueryable(); 
 
@@ -62,7 +62,7 @@ namespace TechAir_Backend_API.Controllers
                 query = query.Where(a => a.Model.Contains(model));
             }
 
-            var assets = await query.GetAssetSummaries().ToListAsync(); 
+            List<AssetSummaryDTO> assets = await query.GetAssetSummaries().ToListAsync(); 
 
             if (!assets.Any())
             {
@@ -77,18 +77,22 @@ namespace TechAir_Backend_API.Controllers
         public async Task<ActionResult<Asset>> CreateAsset(CreateAssetDTO assetDTO)
         {
 
-           var clientActive = await _context.Clients.IsActiveAndExistsAsync(assetDTO.ClientId);
-            if (!clientActive)
+            if (!await _context.Clients.IsActiveAndExistsAsync(assetDTO.ClientId))
             {
                 return BadRequest("Inactive client");
             }
 
-            if(await _context.Assets.AnyAsync(a => a.Serial == assetDTO.Serial))
+            if(!await _context.AssetTypes.AnyAsync(at => at.Id == assetDTO.AssetTypeId))
             {
-                return Conflict("This Assets already exists");
+                return BadRequest($"AssetTypeId {assetDTO.AssetTypeId} doenst exists");
             }
 
-            var newAsset = new Asset
+            if(await _context.Assets.AnyAsync(a => a.Serial == assetDTO.Serial && a.Brand == assetDTO.Brand))
+            {
+                return Conflict($"An asset of brand '{assetDTO.Brand}' with serial '{assetDTO.Serial}' already exists. If this asset changed owners, please transfer the existing asset instead of creating a new one.");
+            }
+
+            Asset newAsset = new()
             {
                 Serial = assetDTO.Serial,
                 Brand = assetDTO.Brand,
@@ -110,7 +114,7 @@ namespace TechAir_Backend_API.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateAsset(int id, UpdateAssetDTO updateAssetDTO)
         {
-            var asset = await _context.Assets.GetWithActiveClientByIdAsync(id);
+            Asset? asset = await _context.Assets.GetWithActiveClientByIdAsync(id);
 
             if(asset == null)
             {
@@ -131,14 +135,14 @@ namespace TechAir_Backend_API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<AssetsDetailDTO>> GetAssetDetail(int id)
         {
-            var asset = await _context.Assets.GetWithActiveClientByIdAsync(id);
+            Asset? asset = await _context.Assets.GetWithActiveClientByIdAsync(id);
 
             if(asset == null)
             {
                 return NotFound($"Asset not found with the id: {id} (or its client is inactive)");
             }
             
-            var assetDTO = new AssetsDetailDTO{
+            AssetsDetailDTO assetDTO = new(){
                 Id = asset.Id,
                 Serial = asset.Serial,
                 Model = asset.Model,

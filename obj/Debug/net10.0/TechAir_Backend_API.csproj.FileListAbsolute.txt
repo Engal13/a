@@ -157,3 +157,6 @@
 /home/angel/MEGA/TechAir_Backend_API/obj/Debug/net10.0/TechAir_Backend_API.genruntimeconfig.cache
 /home/angel/MEGA/TechAir_Backend_API/obj/Debug/net10.0/ref/TechAir_Backend_API.dll
 /home/angel/MEGA/TechAir_Backend_API/obj/Debug/net10.0/TechAir_Backend_API.sourcelink.json
+/home/angel/MEGA/TechAir_Backend_API/bin/Debug/net10.0/Swashbuckle.AspNetCore.Swagger.dll
+/home/angel/MEGA/TechAir_Backend_API/bin/Debug/net10.0/Swashbuckle.AspNetCore.SwaggerGen.dll
+/home/angel/MEGA/TechAir_Backend_API/bin/Debug/net10.0/Swashbuckle.AspNetCore.SwaggerUI.dll
