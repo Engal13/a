@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TechAir_Backend_API.Models.Entities;
 using TechAir_Backend_API.Data;
-using TechAir_Backend_API.DTO; // Asumiendo que crearás un AssetTypeListDTO
+using TechAir_Backend_API.DTO; 
 
 namespace TechAir_Backend_API.Controllers
 {

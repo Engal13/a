@@ -50,8 +50,7 @@ namespace TechAir_Backend_API.Controllers
         {
             ClientDetailDTO? Client = await  _context.Clients
             .Include(c => c.Assets)
-            .Where(c => c.Id == Id)
-            .Where(c => c.IsActive)
+            .Where(c => c.Id == Id && c.IsActive)
             .Select(c => new ClientDetailDTO
             {
                Id = c.Id,

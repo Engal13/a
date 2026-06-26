@@ -10,7 +10,8 @@ namespace TechAir_Backend_API.DTO
 
         [EmailAddress(ErrorMessage ="The email format is invalid")]
         public string Email{get; set;} = string.Empty;
-
+         
+        [Phone(ErrorMessage = "Please provide a valid phone number.")]
         public string Phone { get; set; } = string.Empty;
         public string ServiceAddress { get; set; } = string.Empty;
     }
@@ -20,10 +21,10 @@ namespace TechAir_Backend_API.DTO
 
         [EmailAddress(ErrorMessage ="The email format is invalid")]
         public string Email{get; set;} = string.Empty;
-
-        [Required(ErrorMessage ="The client's name is required")]
-        [MaxLength(100)]
+         
+        [Phone(ErrorMessage = "Please provide a valid phone number.")]
         public string Phone{get; set;} = string.Empty;
+        
         public string ServiceAddress { get; set; } = string.Empty;
     }
 

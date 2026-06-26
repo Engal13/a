@@ -17,5 +17,7 @@ namespace TechAir_Backend_API.Models.Entities
         
         [ForeignKey("AssetTypeId")]
         public AssetType? AssetType { get; set; }
+
+        public List<ChecklistItem>? ChecklistItems{get; set;}
     }
 }

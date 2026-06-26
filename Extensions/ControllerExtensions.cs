@@ -14,7 +14,9 @@ namespace TechAir_Backend_API.Extensions
         public static async Task<Client?> getActiveByIdAsync(this IQueryable<Client> query, int id)
         {
 
-            return await query.FirstOrDefaultAsync(c => c.Id == id && c.IsActive);
+            return await query
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(c => c.Id == id && c.IsActive);
         }
     }
 
@@ -37,6 +39,7 @@ namespace TechAir_Backend_API.Extensions
         public static async Task<Asset?> GetWithActiveClientByIdAsync(this IQueryable<Asset> query, int id)
         {
             return await query
+                        .AsNoTracking()
                         .Include(a => a.Client)
                         .Include(a => a.AssetType)
                         .Where(a => a.Client!.IsActive)
@@ -60,11 +63,29 @@ namespace TechAir_Backend_API.Extensions
     {
         public static async Task<MaintenancePlan?> GetActiveByIdAsync(this IQueryable<MaintenancePlan> query, int id)
         {
-        return await query.FirstOrDefaultAsync(m => m.Id == id && m.IsPlanActive);
+        return await query
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(m => m.Id == id && m.IsPlanActive);
         }   
         public static async Task<bool> IsActiveAndBelongsToAssetAsync(this IQueryable<MaintenancePlan> query, int PlanId, int AssetId )
         {
             return await query.AnyAsync(m => m.Id == PlanId && m.IsPlanActive && m.AssetId == AssetId);
+        }
+    }
+    public static class TechnicianExtension
+    {
+        public static IQueryable<TechnicianSummaryDTO> GetTechnicianSummaries(this IQueryable<Technician> query)
+        {
+            return query
+            .Where(t => t.TechnicianIsActive)
+            .Select(t => new TechnicianSummaryDTO
+            {
+                Id = t.Id,
+                Name = t.Name,
+                Email = t.Email,
+                Phone = t.Phone,
+                Status = t.Status
+            });
         }
     }
 }

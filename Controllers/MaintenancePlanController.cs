@@ -110,6 +110,30 @@ namespace TechAir_Backend_API.Controllers
 
             return NoContent();
         }
+
+        [HttpPut("{id}")]
+
+        public async Task<IActionResult> UpdateMaintenancePlan(UpdateMaintenancePlanDTO updateDTO, int id)
+        {
+            MaintenancePlan? maintenancePlan = await _context.MaintenancePlans.FindAsync(id);
+            if(maintenancePlan == null)
+            {
+                return NotFound($"The maintenance plan {id} doenst exist");
+            }
+
+            if(await _context.Assets.AnyAsync(a => a.Id == updateDTO.AssetId))
+            {
+                return NotFound($"Asset {updateDTO.AssetId} doenst exists");
+            }
+            maintenancePlan.FrequencyInDays = updateDTO.FrequencyInDays;
+            maintenancePlan.LastMaintenanceDate = updateDTO.LastMaintenanceDate;
+            maintenancePlan.IsPlanActive = updateDTO.IsPlanActive;
+            maintenancePlan.AssetId = updateDTO.AssetId;
+
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
     }
 
 
