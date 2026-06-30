@@ -56,7 +56,7 @@ namespace TechAir_Backend_API.Controllers
                Id = c.Id,
                Name = c.Name,
                Phone = c.Phone,
-               ServiceAddress = c.ServiceAddress,
+               BillingAddress = c.BillingAddress,
 
                Assets = c.Assets.Select(a => new AssetSummaryDTO
                {
@@ -105,7 +105,7 @@ namespace TechAir_Backend_API.Controllers
                 Name = clientDTO.Name,
                 Email = clientDTO.Email,
                 Phone = clientDTO.Phone,
-                ServiceAddress = clientDTO.ServiceAddress
+                BillingAddress = clientDTO.BillingAddress
             };
 
             _context.Clients.Add(newClient);
@@ -125,7 +125,7 @@ namespace TechAir_Backend_API.Controllers
 
             client.Email = updateDTO.Email;
             client.Phone = updateDTO.Phone;
-            client.ServiceAddress = updateDTO.ServiceAddress;
+            client.BillingAddress = updateDTO.BillingAddress;
 
             await _context.SaveChangesAsync();
 

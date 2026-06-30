@@ -48,5 +48,30 @@ namespace TechAir_Backend_API.Controllers
 
             return CreatedAtAction(nameof(GetAssetTypes), new {id = newType.Id}, newType);
         }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteType(int id)
+        {
+            if(await _context.Assets.AnyAsync(a => a.AssetTypeId == id))
+            {
+                return Conflict("AssetType is in use by existing assets.");
+            }
+
+            AssetType? assetType = await _context.AssetTypes.FindAsync(id);
+
+            if (assetType == null)
+            {
+                return NotFound();
+            }
+
+            _context.Remove(assetType);
+
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+
+
+        }
+
     }
 }

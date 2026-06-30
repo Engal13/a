@@ -14,7 +14,10 @@ namespace TechAir_Backend_API.DTO
         public string Model { get; set; } = string.Empty;
         public int CapacityValue { get; set; }    
         public CapacityUnit CapacityUnit { get; set; } = CapacityUnit.Other;
-        public string PhysicalLocation { get; set; } = string.Empty;
+        public int ZoneId{get; set;}
+        public string ZoneName{get; set;} = string.Empty;
+        public string ExactAddress { get; set; } = string.Empty;
+        public string ReferencePoint {get; set;} = string.Empty;
 
         [Required(ErrorMessage = "The asset has to be linked to a client")]
         public int ClientId{get; set;}
@@ -31,7 +34,11 @@ namespace TechAir_Backend_API.DTO
         public string Model { get; set; } = string.Empty;
         public int CapacityValue { get; set; }    
         public CapacityUnit CapacityUnit { get; set; } = CapacityUnit.Other;
-        public string PhysicalLocation { get; set; } = string.Empty;
+
+        public int ZoneId{get; set;}
+        public string ZoneName{get; set;} = string.Empty;
+        public string ExactAddress { get; set; } = string.Empty;
+        public string ReferencePoint {get; set;} = string.Empty;
 
     }
 
@@ -52,11 +59,16 @@ namespace TechAir_Backend_API.DTO
         public string Model { get; set; } = string.Empty;
         public int CapacityValue { get; set; }    
         public CapacityUnit CapacityUnit { get; set; } = CapacityUnit.Other;
-        public string PhysicalLocation { get; set; } = string.Empty;
         public int ClientId{get; set;}
         public string ClientName{get; set;} = string.Empty;
         public int AssetTypeId{get; set;}
         public string AssetTypeName {get; set;} = string.Empty;
+
+
+        public int ZoneId{get; set;}
+        public string ZoneName{get; set;} = string.Empty;
+        public string ExactAddress { get; set; } = string.Empty;
+        public string ReferencePoint {get; set;} = string.Empty;
 
     }
 

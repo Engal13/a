@@ -26,5 +26,10 @@ namespace TechAir_Backend_API.Models.Entities
 
         [ForeignKey("AssetId")]
         public Asset? Asset { get; set; }
+
+
+        [Required]
+        [Range(1,4)]
+        public int ComplexityLevel { get; set; }
     }
 }

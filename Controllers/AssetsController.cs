@@ -99,7 +99,9 @@ namespace TechAir_Backend_API.Controllers
                 Model = assetDTO.Model,
                 CapacityValue = assetDTO.CapacityValue,
                 CapacityUnit = assetDTO.CapacityUnit,
-                PhysicalLocation = assetDTO.PhysicalLocation,
+                ZoneId = assetDTO.ZoneId,
+                ExactAddress = assetDTO.ExactAddress,
+                ReferencePoint = assetDTO.ReferencePoint,
                 ClientId = assetDTO.ClientId,
                 AssetTypeId = assetDTO.AssetTypeId
                 
@@ -125,7 +127,9 @@ namespace TechAir_Backend_API.Controllers
              asset.Model = updateAssetDTO.Model;
              asset.CapacityValue = updateAssetDTO.CapacityValue;
              asset.CapacityUnit = updateAssetDTO.CapacityUnit;
-             asset.PhysicalLocation = updateAssetDTO.PhysicalLocation;
+             asset.ZoneId = updateAssetDTO.ZoneId;
+             asset.ExactAddress = updateAssetDTO.ExactAddress;
+             asset.ReferencePoint = updateAssetDTO.ReferencePoint;
              
              await _context.SaveChangesAsync();
 
@@ -148,14 +152,58 @@ namespace TechAir_Backend_API.Controllers
                 Model = asset.Model,
                 CapacityValue = asset.CapacityValue,
                 CapacityUnit = asset.CapacityUnit,
-                PhysicalLocation = asset.PhysicalLocation,
+                ZoneId = asset.ZoneId,
+                ZoneName = asset.Zone!.Name,
+                ExactAddress = asset.ExactAddress,
+                ReferencePoint = asset.ReferencePoint,
+                
                 ClientId = asset.ClientId,
                 ClientName = asset.Client!.Name,
                 AssetTypeId = asset.AssetTypeId,
                 AssetTypeName = asset.AssetType!.Name};
 
             return Ok(assetDTO);
+        }
 
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteActive(int id)
+        {
+            Asset? asset = await _context.Assets.FirstOrDefaultAsync(a => a.Id == id && a.IsAssetActive);
+
+            if(asset == null)
+            {
+                return NotFound($"Asset {id} not found or already inactive");
+            }
+
+            asset.IsAssetActive = false;
+
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+
+        [HttpDelete("{id}/purge")]
+        public async Task<IActionResult> PurgeAsset(int id)
+        {
+            Asset? asset = await _context.Assets.FindAsync(id);
+            if (asset == null)
+            {
+                return NotFound($"Asset {id} not found");
+            }
+
+            if (await _context.WorkOrders.AnyAsync(w => w.AssetId == id))
+            {
+                return Conflict($"Asset {id} already has a work order");
+            }
+            if (await _context.MaintenancePlans.AnyAsync(m => m.AssetId == id))
+            {
+                return Conflict($"Asset {id} is already on a plan");
+            }
+
+            _context.Assets.Remove(asset);
+            await _context.SaveChangesAsync();
+
+            return NoContent();
         }
     }
 }

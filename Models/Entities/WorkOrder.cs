@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using TechAir_Backend_API.Models.JoinTables;
 
 namespace TechAir_Backend_API.Models.Entities
 {
@@ -10,7 +11,8 @@ namespace TechAir_Backend_API.Models.Entities
         InProgress = 2,
         PendingSparePart = 3,
         Completed = 4,
-        Invoiced = 5
+        Invoiced = 5,
+        Cancelled = 6
     }
 
     public enum WorkOrderPriority
@@ -43,6 +45,12 @@ namespace TechAir_Backend_API.Models.Entities
 
         public DateTime CreationDate { get; set; } = DateTime.UtcNow;
         public DateTime? CompletionDate { get; set; } 
+
+        public List<WorkOrderTechnician>? WorkOrderTechnicians{get; set;}
+
+        [Required]
+        [Range(1,4)]
+        public int ComplexityLevel { get; set; }
 
         public int? MaintenancePlanId{get; set;}
 

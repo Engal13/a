@@ -19,5 +19,7 @@ namespace TechAir_Backend_API.Models.Entities
         public AssetType? AssetType { get; set; }
 
         public List<ChecklistItem>? ChecklistItems{get; set;}
+
+        public bool IsDeleted{get; set;} = false;
     }
 }

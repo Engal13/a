@@ -121,7 +121,7 @@ namespace TechAir_Backend_API.Controllers
                 return NotFound($"The maintenance plan {id} doenst exist");
             }
 
-            if(await _context.Assets.AnyAsync(a => a.Id == updateDTO.AssetId))
+            if(!await _context.Assets.AnyAsync(a => a.Id == updateDTO.AssetId))
             {
                 return NotFound($"Asset {updateDTO.AssetId} doenst exists");
             }
@@ -129,6 +129,28 @@ namespace TechAir_Backend_API.Controllers
             maintenancePlan.LastMaintenanceDate = updateDTO.LastMaintenanceDate;
             maintenancePlan.IsPlanActive = updateDTO.IsPlanActive;
             maintenancePlan.AssetId = updateDTO.AssetId;
+
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+
+        [HttpDelete("{id}/purge")]
+        public async Task<IActionResult> PurgePlan(int id)
+        {
+            MaintenancePlan? plan = await _context.MaintenancePlans.FindAsync(id);
+
+            if(plan == null)
+            {
+                return NotFound($"The maintenance plan {id} doenst exist");
+            }
+
+            if(await _context.WorkOrders.AnyAsync(w => w.MaintenancePlanId == id))
+            {
+                return Conflict("Plan has associated work orders, use soft delete only.");
+            }
+
+            _context.Remove(plan);
 
             await _context.SaveChangesAsync();
 

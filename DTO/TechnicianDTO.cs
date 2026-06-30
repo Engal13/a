@@ -18,17 +18,14 @@ namespace TechAir_Backend_API.DTO
         public string Email{get; set;} = string.Empty;
 
         [Required]
-        [Range(1,5, ErrorMessage = "Experience must be between 1 and 5")]
-        public int Experience{get; set;}
+        public TechnicianLevel Level{get; set;}
     }
     public class TechnicianDTO
     {
         public int Id {get; set;}
 
 
-        public int Experience{get; set;}
-        public double? Latitude{get; set;}
-        public double? Longitude{get; set;}
+        public TechnicianLevel Level{get; set;}
 
         public string Name {get; set;} = string.Empty;
         public string Email{get; set;} = string.Empty;
@@ -57,19 +54,7 @@ namespace TechAir_Backend_API.DTO
         public bool TechnicianIsActive{get; set;}
 
         [Required]
-        [Range(1,5, ErrorMessage = "Experience must be between 1 and 5")]
-        public int Experience{get; set;}
+        public TechnicianLevel Level{get; set;}
         public TechnicianStatus Status {get; set;}
-    }
-
-    public class UpdateLocationDTO
-    {   
-        [Required]
-        [Range(-90.0, 90.0, ErrorMessage = "Latitude must be between -90 and 90")]
-        public double? Latitude {get; set;}
-
-        [Required]
-        [Range(-180.0, 180.0, ErrorMessage = "Longitude must be between -180 and 180")]
-        public double? Longitude {get; set;}
     }
 }

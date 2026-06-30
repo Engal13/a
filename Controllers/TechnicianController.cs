@@ -31,7 +31,7 @@ namespace TechAir_Backend_API.Controllers
                 Name = techDTO.Name,
                 Email = techDTO.Email,
                 Phone = techDTO.Phone,
-                Experience = techDTO.Experience
+                Level = techDTO.Level
             };
 
             _context.Technicians.Add(newTechnician);
@@ -59,10 +59,8 @@ namespace TechAir_Backend_API.Controllers
                 Name = technician.Name,
                 Email = technician.Email,
                 Phone = technician.Phone,
-                Experience = technician.Experience,
+                Level = technician.Level,
                 Status = technician.Status,
-                Latitude = technician.Latitude,
-                Longitude = technician.Longitude
 
             };
 
@@ -91,7 +89,7 @@ namespace TechAir_Backend_API.Controllers
                 return NotFound("Technician not found");
             }
             technician.Name = techDTO.Name;
-            technician.Experience = techDTO.Experience;
+            technician.Level = techDTO.Level;
             technician.Phone = techDTO.Phone;
             technician.TechnicianIsActive = techDTO.TechnicianIsActive;
             technician.Status = techDTO.Status;
@@ -118,23 +116,26 @@ namespace TechAir_Backend_API.Controllers
             return NoContent();
         }
 
-        [HttpPatch("{id}/location")]
-        public async Task<IActionResult> UpdateLocation(int id, UpdateLocationDTO locationDTO)
+        [HttpDelete("{id}/purge")]
+        public async Task<IActionResult> HardDeleteTechnician(int id)
         {
-            Technician? technician = await _context.Technicians.FirstOrDefaultAsync(t => t.Id == id && t.TechnicianIsActive);
+            Technician? technician = await _context.Technicians.FindAsync(id);
 
-            if (technician == null)
+            if(technician == null)
             {
-                return NotFound($"Technician with id {id} not found or is already inactive.");
+                return NotFound($"Technician {id} not found");
             }
 
-            technician.Latitude = locationDTO.Latitude;
-            technician.Longitude = locationDTO.Longitude;
+            if(await _context.WorkOrderTechnicians.AnyAsync(wt => wt.TechnicianId == id))
+            {
+                return Conflict("Cannot permanently delete a technician with work order history.");
+            }
+
+            _context.Technicians.Remove(technician);
 
             await _context.SaveChangesAsync();
 
             return NoContent();
-
         }
     }
 

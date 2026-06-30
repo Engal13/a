@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using TechAir_Backend_API.Models.Entities;
 using TechAir_Backend_API.Models.JoinTables;
 
+using Microsoft.EntityFrameworkCore.Diagnostics;
+
 namespace TechAir_Backend_API.Data
 {
     public class AppDbContext : DbContext
@@ -19,38 +21,50 @@ namespace TechAir_Backend_API.Data
         public DbSet<ChecklistItem> ChecklistItems { get; set; }
         public DbSet<PhotoRecord> PhotoRecords { get; set; }
 
+        public DbSet<Country> Countries{get; set;}
+        public DbSet<State> States{get; set;}
+        public DbSet<City> Cities{get; set;}
+        public DbSet<Zone> Zones{get; set;}
+
         public DbSet<WorkOrderTechnician> WorkOrderTechnicians { get; set; }
         public DbSet<ChecklistRecord> ChecklistRecords { get; set; }
         public DbSet<WorkOrderSparePart> WorkOrderSpareParts { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            // Siempre debes llamar a la base primero
             base.OnModelCreating(modelBuilder);
 
-            // REGLA DE SEGURIDAD 1: Proteger el Historial (Restrict)
-            // Si alguien intenta borrar un Activo (Aire Acondicionado), la base de datos
-            // lo impedirá si ese equipo ya tiene Órdenes de Trabajo registradas.
+            modelBuilder.Entity<Country>()
+                .HasMany(c => c.States)
+                .WithOne(s => s.Country)
+                .HasForeignKey(s => s.CountryId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<State>()
+                .HasMany(s => s.Cities)
+                .WithOne(c => c.States)
+                .HasForeignKey(c => c.StateId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<City>()
+                .HasMany(s => s.Zones)
+                .WithOne(z => z.City)
+                .HasForeignKey(z => z.CityId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             modelBuilder.Entity<WorkOrder>()
                 .HasOne(o => o.Asset)
                 .WithMany(a => a.WorkOrders)
                 .HasForeignKey(o => o.AssetId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // REGLA DE SEGURIDAD 2: Proteger los Activos (Restrict)
-            // No puedes borrar a un Cliente si aún tiene equipos físicos registrados en el sistema.
             modelBuilder.Entity<Asset>()
                 .HasOne(a => a.Client)
                 .WithMany(c => c.Assets)
                 .HasForeignKey(a => a.ClientId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // REGLA DE LIMPIEZA: Borrado en Cascada (Cascade)
-            // Si el administrador borra una plantilla de Checklist, queremos que todas 
-            // las tareas (Items) que estaban adentro se borren automáticamente para no dejar basura.
             modelBuilder.Entity<ChecklistItem>()
                 .HasOne(i => i.Checklist)
-                .WithMany()
+                .WithMany(ch => ch.ChecklistItems)
                 .HasForeignKey(i => i.ChecklistId)
                 .OnDelete(DeleteBehavior.Cascade);
 
@@ -92,6 +106,20 @@ namespace TechAir_Backend_API.Data
             modelBuilder.Entity<PhotoRecord>()
                 .Property(ph => ph.Type)
                 .HasConversion<string>();
+
+            modelBuilder.Entity<Checklist>()
+                .HasQueryFilter(ch => !ch.IsDeleted);
+            modelBuilder.Entity<ChecklistItem>()
+                .HasQueryFilter(chi => !chi.Checklist!.IsDeleted);
+
+        }
+
+        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        {
+            optionsBuilder.ConfigureWarnings(warnings =>
+                warnings.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
+
+            base.OnConfiguring(optionsBuilder);
         }
     }
 }

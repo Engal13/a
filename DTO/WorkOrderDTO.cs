@@ -39,7 +39,10 @@ namespace TechAir_Backend_API.DTO
 
         public DateTime CreationDate { get; set; } 
         public DateTime? CompletionDate { get; set; } 
-        public string PhysicalLocation{get; set;} = string.Empty;
+        public int ZoneId{get; set;}
+        public string ZoneName{get; set;} = string.Empty;
+        public string ExactAddress { get; set; } = string.Empty;
+        public string ReferencePoint {get; set;} = string.Empty;
 
         public int? MaintenancePlanId {get; set;}
         public string? MaintenancePlanName {get; set;}
@@ -69,6 +72,15 @@ namespace TechAir_Backend_API.DTO
     public class UpdateWorkOderDTO
     {
         public WorkOrderStatus NewStatus{get; set;}
+    }
+
+    public class WorkOrderTechnicianDTO
+    {
+        public int TechnicianId{get; set;}
+
+        public int WorkOrderId{get; set;}
+
+        public bool IsLeadTechnician{get; set;}
     }
 }
 

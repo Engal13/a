@@ -13,7 +13,7 @@ namespace TechAir_Backend_API.DTO
          
         [Phone(ErrorMessage = "Please provide a valid phone number.")]
         public string Phone { get; set; } = string.Empty;
-        public string ServiceAddress { get; set; } = string.Empty;
+        public string BillingAddress { get; set; } = string.Empty;
     }
 
     public class ClientUpdateDTO
@@ -25,7 +25,7 @@ namespace TechAir_Backend_API.DTO
         [Phone(ErrorMessage = "Please provide a valid phone number.")]
         public string Phone{get; set;} = string.Empty;
         
-        public string ServiceAddress { get; set; } = string.Empty;
+        public string BillingAddress { get; set; } = string.Empty;
     }
 
     public class ClientListDTO
@@ -43,7 +43,7 @@ namespace TechAir_Backend_API.DTO
         public string Email{get; set;} = string.Empty;
         public string Phone{get; set;} = string.Empty;
 
-        public string ServiceAddress { get; set; } = string.Empty;
+        public string BillingAddress { get; set; } = string.Empty;
         public List<AssetSummaryDTO> Assets { get; set; } = new List<AssetSummaryDTO>();
         
     }

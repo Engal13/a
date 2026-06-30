@@ -3541,11 +3541,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "/home/angel/MEGA/TechAir_Backend_API/TechAir_Backend_API.csproj",
+      "projectUniqueName": "/home/angel/MEGA/Tech_Air/TechAir_Backend_API/TechAir_Backend_API.csproj",
       "projectName": "TechAir_Backend_API",
-      "projectPath": "/home/angel/MEGA/TechAir_Backend_API/TechAir_Backend_API.csproj",
+      "projectPath": "/home/angel/MEGA/Tech_Air/TechAir_Backend_API/TechAir_Backend_API.csproj",
       "packagesPath": "/home/angel/.nuget/packages/",
-      "outputPath": "/home/angel/MEGA/TechAir_Backend_API/obj/",
+      "outputPath": "/home/angel/MEGA/Tech_Air/TechAir_Backend_API/obj/",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "/home/angel/.nuget/NuGet/NuGet.Config"

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("TechAir_Backend_API")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+427eb3b2758b519da211824f4cf0740578783840")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+75002376d50cd906639c953944f136f8472b2669")]
 [assembly: System.Reflection.AssemblyProductAttribute("TechAir_Backend_API")]
 [assembly: System.Reflection.AssemblyTitleAttribute("TechAir_Backend_API")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

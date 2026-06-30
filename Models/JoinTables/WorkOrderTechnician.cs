@@ -24,5 +24,7 @@ namespace TechAir_Backend_API.Models.JoinTables
         public int HoursWorked { get; set; }
         
         public DateTime? AssignmentDate { get; set; } = DateTime.UtcNow;
+
+        public bool IsLeadTechnician { get; set; }
     }
 }

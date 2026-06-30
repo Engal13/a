@@ -28,10 +28,22 @@ namespace TechAir_Backend_API.Models.Entities
         public string Model { get; set; } = string.Empty;
         public int CapacityValue { get; set; }    
         public CapacityUnit CapacityUnit{get; set;} = CapacityUnit.Other;
-        public string PhysicalLocation { get; set; } = string.Empty;
+
+        [Required]
+        [MaxLength(255)]
+        public string ExactAddress { get; set; } = string.Empty;
+        public string ReferencePoint {get; set;} = string.Empty;
+
+        public bool IsAssetActive{get; set;} = true;
 
         // Relaciones
         public List<WorkOrder> WorkOrders { get; set; } = new List<WorkOrder>();
+
+        [Required]
+        public int ZoneId{get; set;}
+
+        [ForeignKey("ZoneId")]
+        public Zone? Zone{get; set;}
 
         [Required]
         public int ClientId { get; set; }
