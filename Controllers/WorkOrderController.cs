@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+                                                using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TechAir_Backend_API.Models.Entities;
 using TechAir_Backend_API.DTO;
@@ -235,7 +235,8 @@ namespace TechAir_Backend_API.Controllers
             }
 
             List<Technician>? technicians = await _context.Technicians
-                                            .Where(t => t.Status == TechnicianStatus.Available && t.Zone!.CityId == workOrder.Asset!.Zone!.CityId)
+                                            .Where(t => t.Status == TechnicianStatus.Available && t.Zone!.CityId == workOrder.Asset!.Zone!.CityId && 
+                                            (int)t.Level >= workOrder.ComplexityLevel && (int)t.Level <= workOrder.ComplexityLevel + 1)
                                             .ToListAsync();
 
             if (!technicians.Any())
@@ -251,6 +252,7 @@ namespace TechAir_Backend_API.Controllers
 
             Technician? BestCandidate = technicians.OrderBy(t => Math.Abs((int)t.Level - workOrder.ComplexityLevel)).
                                                             ThenByDescending(t => t.ZoneId == workOrder.Asset!.ZoneId)
+                                                            .ThenBy(t => (int)t.Level) 
                                                             .FirstOrDefault();
 
             bool hasLeadTechnician = workOrder.WorkOrderTechnicians != null && 
