@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.EntityFrameworkCore;
 using TechAir_Backend_API.Models.Entities;
@@ -24,10 +23,8 @@ namespace TechAir_Backend_API.Models.JoinTables
         [ForeignKey("ChecklistItemId")]
         public ChecklistItem? ChecklistItem { get; set; }
 
-        [Required]
         public ItemStatus Status { get; set; } = ItemStatus.NotCompleted;
 
-        [MaxLength(255)]
         public string Notes { get; set; } = string.Empty;
     }
 }

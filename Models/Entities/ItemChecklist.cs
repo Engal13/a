@@ -13,8 +13,6 @@ namespace TechAir_Backend_API.Models.Entities
         [ForeignKey("ChecklistId")]
         public Checklist? Checklist { get; set; }
 
-        [Required]
-        [MaxLength(255)]
         public string TaskDescription { get; set; } = string.Empty;
     }
 }

@@ -10,10 +10,11 @@
 using System;
 using System.Reflection;
 
+[assembly: Microsoft.Extensions.Configuration.UserSecrets.UserSecretsIdAttribute("b78452fa-eae9-472e-ab53-d7e884c182b4")]
 [assembly: System.Reflection.AssemblyCompanyAttribute("TechAir_Backend_API")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+3fe9ef806092ab0569a86f47ffa55c56b3e3ed44")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+7ec515a15ced145a5d9b5d9204000b1fc4647d06")]
 [assembly: System.Reflection.AssemblyProductAttribute("TechAir_Backend_API")]
 [assembly: System.Reflection.AssemblyTitleAttribute("TechAir_Backend_API")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

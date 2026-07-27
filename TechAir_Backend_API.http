@@ -1,6 +1,18 @@
-@TechAir_Backend_API_HostAddress = http://localhost:5035
+@TechAir_Backend_API_HostAddress = https://localhost:5035
+@KeycloakUrl = https://localhost:8080/realms/Field%20Service%20Management%20API%20/protocol/openid-connect/token
+@ClientId = Field Service API
 
-GET {{TechAir_Backend_API_HostAddress}}/weatherforecast/
-Accept: application/json
+### 1. Obtener token de Keycloak (copia el access_token y pégalo en Scalar)
+POST {{KeycloakUrl}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{ClientId}}&username=angel&password=1234
 
 ###
+
+### 2. Ejemplo de request autenticado
+GET {{TechAir_Backend_API_HostAddress}}/api/Client
+Accept: application/json
+Authorization: Bearer PEGA_TU_ACCESS_TOKEN_AQUI
+
+

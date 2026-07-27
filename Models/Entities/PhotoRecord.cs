@@ -10,7 +10,7 @@ namespace TechAir_Backend_API.Models.Entities
         After = 2
     }
 
-    public class PhotoRecord
+    public class PhotoRecord : AuditableEntity
     {
         [Key]
         public int Id { get; set; }
@@ -20,12 +20,9 @@ namespace TechAir_Backend_API.Models.Entities
         [ForeignKey("WorkOrderId")]
         public WorkOrder? WorkOrder { get; set; }
 
-        [Required]
-        [MaxLength(255)]
         public string Description { get; set; } = string.Empty;
         public string FilePath { get; set; } = string.Empty; // Mejor que "Ruta"
 
-        [Required]
         public DateTime UploadDate { get; set; } = DateTime.UtcNow;
         
         public PhotoType Type { get; set; }

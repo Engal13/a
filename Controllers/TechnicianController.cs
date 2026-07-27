@@ -4,6 +4,9 @@ using TechAir_Backend_API.Models.Entities;
 using TechAir_Backend_API.Data;
 using TechAir_Backend_API.DTO;
 using TechAir_Backend_API.Extensions;
+using Microsoft.AspNetCore.Authorization;
+using MR.AspNetCore.Pagination;
+using MR.EntityFrameworkCore.KeysetPagination;
 
 namespace TechAir_Backend_API.Controllers
 {
@@ -12,9 +15,14 @@ namespace TechAir_Backend_API.Controllers
     public class TechnicianController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly IPaginationService _paginationService;
 
-        public TechnicianController(AppDbContext context)
+        private static readonly KeysetQueryDefinition<Technician> _TechnicianKeysetQuery = 
+        KeysetQuery.Build<Technician>(b => b.Descending((x => x.Id)));
+
+        public TechnicianController(AppDbContext context, IPaginationService paginationService)
         {
+            _paginationService = paginationService;
             _context = context;
         }
 
@@ -23,7 +31,12 @@ namespace TechAir_Backend_API.Controllers
         {
             if (await _context.Technicians.AnyAsync(t => t.Email == techDTO.Email))
             {
-                return Conflict("This email adress is already in use");
+                return Conflict(new ProblemDetails
+                {
+                    Title = "Email already in use",
+                    Detail = "This email address is already registered to another technician.",
+                    Status = StatusCodes.Status409Conflict
+                });
             }
 
             Technician newTechnician = new()
@@ -41,7 +54,6 @@ namespace TechAir_Backend_API.Controllers
         }
 
         [HttpGet("{id}")]
-
         public async Task<ActionResult<TechnicianDTO>> GetTechnicianDetails(int id)
         {
             Technician? technician = await _context.Technicians
@@ -50,7 +62,12 @@ namespace TechAir_Backend_API.Controllers
 
             if (technician == null)
             {
-                return NotFound("Technician not found");
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Technician not found",
+                    Detail = $"Technician with ID {id} was not found or is inactive.",
+                    Status = StatusCodes.Status404NotFound
+                });
             }
 
             TechnicianDTO techDTO = new()
@@ -61,22 +78,35 @@ namespace TechAir_Backend_API.Controllers
                 Phone = technician.Phone,
                 Level = technician.Level,
                 Status = technician.Status,
-
             };
 
             return Ok(techDTO);
         }
-        [HttpGet]
-        public async Task<ActionResult<IEnumerable<TechnicianSummaryDTO>>> GetTechnicianList()
-        {
-            List<TechnicianSummaryDTO> technicianList = await _context.Technicians.GetTechnicianSummaries().ToListAsync();
 
-            if (!technicianList.Any())
+        [HttpGet]
+        public async Task<ActionResult<KeysetPaginationResult<TechnicianSummaryDTO>>> GetTechnicianList([FromQuery] KeysetQueryModel query)
+        {
+            var baseQuery = _context.Technicians.Where(t => t.TechnicianIsActive);
+
+            var PaginationResult = await _paginationService.KeysetPaginateAsync(
+                source: baseQuery,
+                keysetQueryDefinition: _TechnicianKeysetQuery,
+                getReferenceAsync: async id => await _context.Technicians.FindAsync(int.Parse(id)),
+                map: q => q.GetTechnicianSummaries(),
+                queryModel: query
+            );
+
+            if (PaginationResult.Data.Count == 0)
             {
-                return NotFound("Not technicias found");
+                return NotFound(new ProblemDetails
+                {
+                    Title = "No technicians found",
+                    Detail = "There are no active technicians registered in the system.",
+                    Status = StatusCodes.Status404NotFound
+                });
             }
 
-            return Ok(technicianList);
+            return Ok(PaginationResult);
         }
 
         [HttpPut("{id}")]
@@ -86,8 +116,14 @@ namespace TechAir_Backend_API.Controllers
 
             if (technician == null)
             {
-                return NotFound("Technician not found");
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Technician not found",
+                    Detail = $"Technician with ID {id} was not found.",
+                    Status = StatusCodes.Status404NotFound
+                });
             }
+
             technician.Name = techDTO.Name;
             technician.Level = techDTO.Level;
             technician.Phone = techDTO.Phone;
@@ -97,8 +133,8 @@ namespace TechAir_Backend_API.Controllers
             await _context.SaveChangesAsync();
 
             return NoContent();
-
         }
+
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteTechnician(int id)
         {
@@ -107,7 +143,12 @@ namespace TechAir_Backend_API.Controllers
 
             if (technician == null)
             {
-                return NotFound($"Technician with id {id} not found or is already inactive.");
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Technician not found",
+                    Detail = $"Technician with ID {id} was not found or is already inactive.",
+                    Status = StatusCodes.Status404NotFound
+                });
             }
 
             technician.TechnicianIsActive = false;
@@ -123,20 +164,67 @@ namespace TechAir_Backend_API.Controllers
 
             if(technician == null)
             {
-                return NotFound($"Technician {id} not found");
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Technician not found",
+                    Detail = $"Technician with ID {id} was not found.",
+                    Status = StatusCodes.Status404NotFound
+                });
             }
 
             if(await _context.WorkOrderTechnicians.AnyAsync(wt => wt.TechnicianId == id))
             {
-                return Conflict("Cannot permanently delete a technician with work order history.");
+                return Conflict(new ProblemDetails
+                {
+                    Title = "Technician has work order history",
+                    Detail = "Cannot permanently delete a technician with associated work order history.",
+                    Status = StatusCodes.Status409Conflict
+                });
             }
 
             _context.Technicians.Remove(technician);
-
             await _context.SaveChangesAsync();
 
             return NoContent();
         }
-    }
 
+        [HttpGet("{id}/workoders")]
+        public async Task<ActionResult<IEnumerable<WorkOrderDTO>>> GetPersonalWorkOrders(int id)
+        {
+            if(!await _context.Technicians.AnyAsync(t => t.Id == id))
+            {
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Not technician found",
+                    Detail = $"Not technician with {id} was found",
+                    Status = StatusCodes.Status404NotFound
+                });
+            }
+
+            List<WorkOrderDTO> workOrders = await _context.WorkOrders
+                                            .Where(w => w.WorkOrderTechnicians!.Any(wt => wt.TechnicianId == id))
+                                            .Select(w => new WorkOrderDTO
+                                            {
+                                                Id = w.Id,
+                                                Type = w.Type,
+                                                Status = w.Status,
+                                                Priority = w.Priority,
+                                                CreationDate = w.CreationDate,
+                                                CompletionDate = w.CompletionDate
+                                            }).Take(10)
+                                            .ToListAsync();
+
+            if(workOrders.Count == 0)
+            {
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Not work orders found",
+                    Detail = $"Thte technician with id: {id} doenst have any orders related",
+                    Status = StatusCodes.Status404NotFound
+                });
+            }
+
+            return Ok(workOrders);
+        }
+    }
 }

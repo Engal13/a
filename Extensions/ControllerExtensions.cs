@@ -1,5 +1,6 @@
 using System.Numerics;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query;
 using TechAir_Backend_API.DTO;
 using TechAir_Backend_API.Models.Entities;
 
@@ -15,10 +16,20 @@ namespace TechAir_Backend_API.Extensions
         {
 
             return await query
-                        .AsNoTracking()
                         .FirstOrDefaultAsync(c => c.Id == id && c.IsActive);
         }
+        public static IQueryable<ClientListDTO> GetClientList(this IQueryable<Client> query)
+        {
+            return query.Select(c => new ClientListDTO
+            {
+                Id = c.Id,
+                Name = c.Name,
+                Phone = c.Phone
+            });
+        }
     }
+
+   
 
     public static class AssetExtensions
     {
@@ -39,9 +50,9 @@ namespace TechAir_Backend_API.Extensions
         public static async Task<Asset?> GetWithActiveClientByIdAsync(this IQueryable<Asset> query, int id)
         {
             return await query
-                        .AsNoTracking()
                         .Include(a => a.Client)
                         .Include(a => a.AssetType)
+                        .Include(a => a.Zone)
                         .Where(a => a.Client!.IsActive)
                         .FirstOrDefaultAsync(a => a.Id == id);
         }
@@ -57,6 +68,18 @@ namespace TechAir_Backend_API.Extensions
                     .Select(w => w.CompletionDate)
                     .FirstOrDefaultAsync();
         }
+
+        public static IQueryable<WorkOrderDTO> GetWorkOrders(this IQueryable<WorkOrder> query)
+        {
+            return query.Select(w => new WorkOrderDTO
+            {
+                Id = w.Id,
+                Status = w.Status,
+                Priority = w.Priority,
+                CreationDate = w.CreationDate,
+                CompletionDate = w.CompletionDate
+            });
+        }
     }
 
     public static class MaintenancePlanExtension
@@ -64,7 +87,6 @@ namespace TechAir_Backend_API.Extensions
         public static async Task<MaintenancePlan?> GetActiveByIdAsync(this IQueryable<MaintenancePlan> query, int id)
         {
         return await query
-                    .AsNoTracking()
                     .FirstOrDefaultAsync(m => m.Id == id && m.IsPlanActive);
         }   
         public static async Task<bool> IsActiveAndBelongsToAssetAsync(this IQueryable<MaintenancePlan> query, int PlanId, int AssetId )
@@ -77,7 +99,6 @@ namespace TechAir_Backend_API.Extensions
         public static IQueryable<TechnicianSummaryDTO> GetTechnicianSummaries(this IQueryable<Technician> query)
         {
             return query
-            .Where(t => t.TechnicianIsActive)
             .Select(t => new TechnicianSummaryDTO
             {
                 Id = t.Id,

@@ -1,5 +1,4 @@
 using System;
-using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.EntityFrameworkCore;
 using TechAir_Backend_API.Models.Entities;
@@ -19,8 +18,6 @@ namespace TechAir_Backend_API.Models.JoinTables
         [ForeignKey("WorkOrderId")]
         public WorkOrder? WorkOrder { get; set; }
 
-        [Required]
-        [Range(0, 1000, ErrorMessage = "Hours worked must be greater than 0")]
         public int HoursWorked { get; set; }
         
         public DateTime? AssignmentDate { get; set; } = DateTime.UtcNow;

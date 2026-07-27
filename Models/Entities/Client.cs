@@ -1,15 +1,12 @@
 using System.ComponentModel.DataAnnotations;
-using Microsoft.Net.Http.Headers;
 
 namespace TechAir_Backend_API.Models.Entities
 {
-    public class Client
+    public class Client : AuditableEntity
     {
         [Key]
         public int Id { get; set; }
 
-        [Required]
-        [MaxLength(100)]
         public string Name { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string Phone { get; set; } = string.Empty;

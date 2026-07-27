@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.EntityFrameworkCore;
 using TechAir_Backend_API.Models.Entities;
@@ -18,7 +17,6 @@ namespace TechAir_Backend_API.Models.JoinTables
         [ForeignKey("WorkOrderId")]
         public WorkOrder? WorkOrder { get; set; }
 
-        [Required]
         public int QuantityUsed { get; set; }
         
         public decimal UnitCost { get; set; }

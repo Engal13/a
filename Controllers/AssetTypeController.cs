@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TechAir_Backend_API.Models.Entities;
 using TechAir_Backend_API.Data;
-using TechAir_Backend_API.DTO; 
+using TechAir_Backend_API.DTO;
 
 namespace TechAir_Backend_API.Controllers
 {
@@ -21,14 +21,22 @@ namespace TechAir_Backend_API.Controllers
         public async Task<ActionResult<IEnumerable<AssetTypeListDTO>>> GetAssetTypes()
         {
             List<AssetTypeListDTO> types = await _context.AssetTypes
-                .Select(at => new AssetTypeListDTO 
-                { 
-                    Id = at.Id, 
-                    Name = at.Name 
+                .Select(at => new AssetTypeListDTO
+                {
+                    Id = at.Id,
+                    Name = at.Name
                 })
                 .ToListAsync();
 
-            if(!types.Any()) NotFound($"Not assets types found");
+            if(types.Count == 0)
+            {
+                return NotFound(new ProblemDetails
+                {
+                    Title = "No asset types found",
+                    Detail = "There are no asset types registered in the system.",
+                    Status = StatusCodes.Status404NotFound
+                });
+            }
 
             return Ok(types);
         }
@@ -36,11 +44,19 @@ namespace TechAir_Backend_API.Controllers
         [HttpPost]
         public async Task<ActionResult<AssetType>> CreateAssetType(CreateAssetType type)
         {
-            if(await _context.AssetTypes.AnyAsync(at => at.Name == type.Name)) return Conflict($"The type {type.Name} already exists" );
+            if(await _context.AssetTypes.AnyAsync(at => at.Name == type.Name))
+            {
+                return Conflict(new ProblemDetails
+                {
+                    Title = "Asset type already exists",
+                    Detail = $"An asset type named '{type.Name}' already exists.",
+                    Status = StatusCodes.Status409Conflict
+                });
+            }
 
             AssetType newType = new()
             {
-                Name = type.Name   
+                Name = type.Name
             };
 
             _context.AssetTypes.Add(newType);
@@ -54,24 +70,30 @@ namespace TechAir_Backend_API.Controllers
         {
             if(await _context.Assets.AnyAsync(a => a.AssetTypeId == id))
             {
-                return Conflict("AssetType is in use by existing assets.");
+                return Conflict(new ProblemDetails
+                {
+                    Title = "Asset type is in use",
+                    Detail = "This asset type cannot be deleted because it is associated with existing assets.",
+                    Status = StatusCodes.Status409Conflict
+                });
             }
 
             AssetType? assetType = await _context.AssetTypes.FindAsync(id);
 
             if (assetType == null)
             {
-                return NotFound();
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Asset type not found",
+                    Detail = $"Asset type with ID {id} was not found.",
+                    Status = StatusCodes.Status404NotFound
+                });
             }
 
             _context.Remove(assetType);
-
             await _context.SaveChangesAsync();
 
             return NoContent();
-
-
         }
-
     }
 }

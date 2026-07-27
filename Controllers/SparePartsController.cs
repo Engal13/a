@@ -31,9 +31,14 @@ namespace TechAir_Backend_API.Controllers
                 })
                 .ToListAsync();
 
-            if (!spareParts.Any())
+            if (spareParts.Count == 0)
             {
-                return NotFound("No spare parts found in the inventory.");
+                return NotFound(new ProblemDetails
+                {
+                    Title = "No spare parts found",
+                    Detail = "There are no spare parts registered in the inventory.",
+                    Status = StatusCodes.Status404NotFound
+                });
             }
 
             return Ok(spareParts);
@@ -46,7 +51,12 @@ namespace TechAir_Backend_API.Controllers
 
             if (sparePart == null)
             {
-                return NotFound($"Spare Part with ID {id} not found.");
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Spare part not found",
+                    Detail = $"Spare part with ID {id} was not found.",
+                    Status = StatusCodes.Status404NotFound
+                });
             }
 
             SparePartsDTO sparePartDTO = new()
@@ -94,7 +104,12 @@ namespace TechAir_Backend_API.Controllers
 
             if (existingSparePart == null)
             {
-                return NotFound($"Spare Part with ID {id} not found.");
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Spare part not found",
+                    Detail = $"Spare part with ID {id} was not found.",
+                    Status = StatusCodes.Status404NotFound
+                });
             }
 
             existingSparePart.Name = updateDto.Name;
@@ -107,24 +122,33 @@ namespace TechAir_Backend_API.Controllers
             return NoContent();
         }
 
-        // DELETE: api/SpareParts/5
         [HttpDelete("{id}/purge")]
         public async Task<IActionResult> PurgeSparePart(int id)
         {
             SparePart? sparePart = await _context.SpareParts.FindAsync(id);
+
             if (sparePart == null)
             {
-                return NotFound($"Spare Part with ID {id} not found.");
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Spare part not found",
+                    Detail = $"Spare part with ID {id} was not found.",
+                    Status = StatusCodes.Status404NotFound
+                });
             }
 
             if(await _context.WorkOrderSpareParts.AnyAsync(ws => ws.SparePartId == id))
             {
-                return Conflict("This spare part has been used in several work orders");
+                return Conflict(new ProblemDetails
+                {
+                    Title = "Spare part is in use",
+                    Detail = "This spare part cannot be permanently deleted because it has been used in work orders.",
+                    Status = StatusCodes.Status409Conflict
+                });
             }
 
             _context.SpareParts.Remove(sparePart);
             await _context.SaveChangesAsync();
-
 
             return NoContent();
         }
@@ -136,16 +160,18 @@ namespace TechAir_Backend_API.Controllers
 
             if (sparePart == null)
             {
-                return NotFound($"sparePart with id {id} not found or is already inactive.");
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Spare part not found",
+                    Detail = $"Spare part with ID {id} was not found or is already inactive.",
+                    Status = StatusCodes.Status404NotFound
+                });
             }
 
             sparePart.IsSparePartActive = false;
-
             await _context.SaveChangesAsync();
 
             return NoContent();
         }
-
-
     }
 }

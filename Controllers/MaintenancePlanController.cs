@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using TechAir_Backend_API.Models.Entities;
 using TechAir_Backend_API.DTO;
 using TechAir_Backend_API.Data;
-using System.Runtime.InteropServices;
 using TechAir_Backend_API.Extensions;
 
 namespace TechAir_Backend_API.Controllers
@@ -24,9 +23,13 @@ namespace TechAir_Backend_API.Controllers
         {
             if (await _context.MaintenancePlans.AnyAsync(m => m.MaintenancePlanName == Plan.MaintenancePlanName))
             {
-                return Conflict($"The name of: {Plan.MaintenancePlanName} has already been used");
+                return Conflict(new ProblemDetails
+                {
+                    Title = "Maintenance plan name already exists",
+                    Detail = $"A maintenance plan named '{Plan.MaintenancePlanName}' already exists.",
+                    Status = StatusCodes.Status409Conflict
+                });
             }
-
 
             DateTime? lastCompletionDate = await _context.WorkOrders.GetLastWorkOrder(Plan.AssetId);
 
@@ -34,21 +37,17 @@ namespace TechAir_Backend_API.Controllers
 
             if(Plan.LastMaintenanceDate.HasValue)
             {
-        
                 baseDate = Plan.LastMaintenanceDate.Value;
             }
             else if (lastCompletionDate.HasValue)
             {
                 baseDate = lastCompletionDate.Value;
             }
-           
 
             MaintenancePlan NewPlan = new()
             {
                 MaintenancePlanName = Plan.MaintenancePlanName,
                 FrequencyInDays = Plan.FrequencyInDays,
-
-
                 AssetId = Plan.AssetId,
                 LastMaintenanceDate = baseDate,
                 NextMaintenanceDate = baseDate.AddDays(Plan.FrequencyInDays)
@@ -66,14 +65,12 @@ namespace TechAir_Backend_API.Controllers
                 NextMaintenanceDate = NewPlan.NextMaintenanceDate
             };
 
-
             return Ok(response);
         }
 
         [HttpGet]
         public async Task<ActionResult<IEnumerable<MaintenancePlanDTO>>> GetMaintenancePlans()
         {
-
             List<MaintenancePlanDTO> maintenancePlanDTOs = await _context.MaintenancePlans
             .Where(m => m.IsPlanActive)
             .Select(m => new MaintenancePlanDTO
@@ -85,9 +82,14 @@ namespace TechAir_Backend_API.Controllers
                 NextMaintenanceDate = m.NextMaintenanceDate
             }).ToListAsync();
 
-            if (!maintenancePlanDTOs.Any())
+            if (maintenancePlanDTOs.Count == 0)
             {
-                return NotFound("Not Maintenance found");
+                return NotFound(new ProblemDetails
+                {
+                    Title = "No maintenance plans found",
+                    Detail = "There are no active maintenance plans registered in the system.",
+                    Status = StatusCodes.Status404NotFound
+                });
             }
 
             return Ok(maintenancePlanDTOs);
@@ -96,12 +98,16 @@ namespace TechAir_Backend_API.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteMaintenancePlan(int id)
         {
-            
             MaintenancePlan? plan = await _context.MaintenancePlans.GetActiveByIdAsync(id);
 
             if (plan == null)
             {
-                return NotFound($"Maintenance Plan with id: {id} not found or is already inactive");
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Maintenance plan not found",
+                    Detail = $"Maintenance plan with ID {id} was not found or is already inactive.",
+                    Status = StatusCodes.Status404NotFound
+                });
             }
 
             // Aplicamos el Soft Delete
@@ -112,19 +118,30 @@ namespace TechAir_Backend_API.Controllers
         }
 
         [HttpPut("{id}")]
-
         public async Task<IActionResult> UpdateMaintenancePlan(UpdateMaintenancePlanDTO updateDTO, int id)
         {
             MaintenancePlan? maintenancePlan = await _context.MaintenancePlans.FindAsync(id);
+
             if(maintenancePlan == null)
             {
-                return NotFound($"The maintenance plan {id} doenst exist");
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Maintenance plan not found",
+                    Detail = $"Maintenance plan with ID {id} does not exist.",
+                    Status = StatusCodes.Status404NotFound
+                });
             }
 
             if(!await _context.Assets.AnyAsync(a => a.Id == updateDTO.AssetId))
             {
-                return NotFound($"Asset {updateDTO.AssetId} doenst exists");
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Asset not found",
+                    Detail = $"Asset with ID {updateDTO.AssetId} does not exist.",
+                    Status = StatusCodes.Status404NotFound
+                });
             }
+
             maintenancePlan.FrequencyInDays = updateDTO.FrequencyInDays;
             maintenancePlan.LastMaintenanceDate = updateDTO.LastMaintenanceDate;
             maintenancePlan.IsPlanActive = updateDTO.IsPlanActive;
@@ -142,23 +159,28 @@ namespace TechAir_Backend_API.Controllers
 
             if(plan == null)
             {
-                return NotFound($"The maintenance plan {id} doenst exist");
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Maintenance plan not found",
+                    Detail = $"Maintenance plan with ID {id} does not exist.",
+                    Status = StatusCodes.Status404NotFound
+                });
             }
 
             if(await _context.WorkOrders.AnyAsync(w => w.MaintenancePlanId == id))
             {
-                return Conflict("Plan has associated work orders, use soft delete only.");
+                return Conflict(new ProblemDetails
+                {
+                    Title = "Maintenance plan has work orders",
+                    Detail = "This maintenance plan has associated work orders and cannot be permanently deleted. Use soft delete instead.",
+                    Status = StatusCodes.Status409Conflict
+                });
             }
 
             _context.Remove(plan);
-
             await _context.SaveChangesAsync();
 
             return NoContent();
         }
     }
-
-
 }
-
-

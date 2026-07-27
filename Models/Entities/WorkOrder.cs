@@ -29,27 +29,20 @@ namespace TechAir_Backend_API.Models.Entities
         Installation = 3
     }
 
-    public class WorkOrder
+    public class WorkOrder : AuditableEntity
     {
         [Key]
         public int Id { get; set; }    
 
-        [Required]
-        [MaxLength(200)]
         public string Description { get; set; } = string.Empty;    
 
-        [Required]
         public WorkOrderType Type { get; set; }
         public WorkOrderPriority Priority { get; set; } = WorkOrderPriority.Medium;
         public WorkOrderStatus Status { get; set; } = WorkOrderStatus.Pending;
-
-        public DateTime CreationDate { get; set; } = DateTime.UtcNow;
         public DateTime? CompletionDate { get; set; } 
 
         public List<WorkOrderTechnician>? WorkOrderTechnicians{get; set;}
 
-        [Required]
-        [Range(1,4)]
         public int ComplexityLevel { get; set; }
 
         public int? MaintenancePlanId{get; set;}
@@ -57,13 +50,11 @@ namespace TechAir_Backend_API.Models.Entities
         [ForeignKey("MaintenancePlanId")]
         public MaintenancePlan? MaintenancePlan{get; set;}
 
-        [Required]
         public int ClientId {get; set;}
 
         [ForeignKey("ClientId")]
         public Client? Client{get; set;}
 
-        [Required]
         public int AssetId { get; set; }
 
         [ForeignKey("AssetId")]

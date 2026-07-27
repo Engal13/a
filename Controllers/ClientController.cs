@@ -3,9 +3,10 @@ using Microsoft.EntityFrameworkCore;
 using TechAir_Backend_API.Models.Entities;
 using TechAir_Backend_API.DTO;
 using TechAir_Backend_API.Data;
-using System.Runtime.InteropServices;
 using TechAir_Backend_API.Extensions;
-using System.ClientModel;
+using Microsoft.AspNetCore.Authorization;
+using MR.AspNetCore.Pagination;
+using MR.EntityFrameworkCore.KeysetPagination;
 
 namespace TechAir_Backend_API.Controllers
 {
@@ -14,41 +15,23 @@ namespace TechAir_Backend_API.Controllers
     public class ClientController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly IPaginationService _paginationService;
 
-        public ClientController(AppDbContext context)
+        private static readonly KeysetQueryDefinition<Client> _ClientKeysetQuery = 
+        KeysetQuery.Build<Client>(b => b.Descending((x => x.Id)));
+
+        public ClientController(AppDbContext context, IPaginationService paginationService)
         {
+            _paginationService = paginationService;
             _context = context;
         }
 
-        [HttpGet]
-        public async Task<ActionResult<IEnumerable<ClientListDTO>>> GetClient()
-        {
-            List<ClientListDTO> Client = await  _context.Clients
-            .Where(c => c.IsActive)
-            .Select(c => new ClientListDTO
-            {
-                Id = c.Id,
-                Name = c.Name,
-                Phone = c.Phone
-
-            })
-            .ToListAsync();
-
-
-            if(!Client.Any())
-            {
-                return NotFound("List is empty");
-            }
-
-            return Ok(Client);
-
-        }
 
         //Obtiene los detalles del cliente y devuelve al menos 5 activos que tenga registrados
         [HttpGet("{Id}")]
         public async Task<ActionResult<ClientDetailDTO>> GetClientDetail(int Id)
         {
-            ClientDetailDTO? Client = await  _context.Clients
+            ClientDetailDTO? Client = await _context.Clients
             .Include(c => c.Assets)
             .Where(c => c.Id == Id && c.IsActive)
             .Select(c => new ClientDetailDTO
@@ -71,19 +54,29 @@ namespace TechAir_Backend_API.Controllers
 
             if(Client == null)
             {
-                return NotFound($"No se encontro detalles de este cliente: {Id}");
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Client not found",
+                    Detail = $"No details were found for client with ID {Id}.",
+                    Status = StatusCodes.Status404NotFound
+                });
             }
 
             return Ok(Client);
         }
+
         [HttpGet("{id}/assets")]
         public async Task<ActionResult<IEnumerable<AssetSummaryDTO>>> GetClientAssets(int id)
         {
             if(!await _context.Clients.IsActiveAndExistsAsync(id))
             {
-                    return NotFound("No se encontro al cliente asociado");
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Client not found",
+                    Detail = $"Client with ID {id} was not found or is inactive.",
+                    Status = StatusCodes.Status404NotFound
+                });
             }
-
 
             List<AssetSummaryDTO> Assets = await _context.Assets
             .Where(a => a.ClientId == id)
@@ -94,12 +87,17 @@ namespace TechAir_Backend_API.Controllers
         }
         [HttpPost]
         public async Task<ActionResult<Client>> CreateClient(ClientCreateDTO clientDTO)
-        {  
-
+        {
             if(await _context.Clients.AnyAsync(c => c.Email == clientDTO.Email))
             {
-                return Conflict("This email already exists");
+                return Conflict(new ProblemDetails
+                {
+                    Title = "Email already in use",
+                    Detail = "A client with this email address already exists.",
+                    Status = StatusCodes.Status409Conflict
+                });
             }
+
             Client newClient = new()
             {
                 Name = clientDTO.Name,
@@ -113,6 +111,7 @@ namespace TechAir_Backend_API.Controllers
 
             return CreatedAtAction(nameof(GetClientDetail), new {id = newClient.Id}, newClient);
         }
+
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateClient(int id, ClientUpdateDTO updateDTO)
         {
@@ -120,7 +119,12 @@ namespace TechAir_Backend_API.Controllers
 
             if (client == null)
             {
-                return NotFound("No se encontro al cliente asociado");
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Client not found",
+                    Detail = $"Client with ID {id} was not found or is inactive.",
+                    Status = StatusCodes.Status404NotFound
+                });
             }
 
             client.Email = updateDTO.Email;
@@ -135,11 +139,17 @@ namespace TechAir_Backend_API.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteClient(int id)
         {
-            Client? client = await _context.Clients.getActiveByIdAsync(id);
+            Client? client = await _context.Clients
+            .getActiveByIdAsync(id);
 
             if(client == null)
             {
-                return NotFound("No se encontro al cliente asociado");
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Client not found",
+                    Detail = $"Client with ID {id} was not found or is already inactive.",
+                    Status = StatusCodes.Status404NotFound
+                });
             }
 
             client.IsActive = false;
@@ -148,44 +158,49 @@ namespace TechAir_Backend_API.Controllers
             return NoContent();
         }
 
-        [HttpGet("search")]
-        public async Task<ActionResult<IEnumerable<ClientListDTO>>> SearchClient(
+        [HttpGet]
+        public async Task<ActionResult<KeysetPaginationResult<ClientListDTO>>> GetClient(
+             [FromQuery] KeysetQueryModel query,
              [FromQuery] string? Name,
              [FromQuery] string? Phone,
              [FromQuery] string? Email)
-             
         {
-            IQueryable<Client> query = _context.Clients
+            IQueryable<Client> baseQuery = _context.Clients
             .Where(c => c.IsActive)
             .AsQueryable();
+
             if (!string.IsNullOrWhiteSpace(Name))
             {
-               query = query.Where(c => c.Name.Contains(Name));
+               baseQuery = baseQuery.Where(c => c.Name.Contains(Name));
             }
             if (!string.IsNullOrWhiteSpace(Phone))
             {
-               query = query.Where(c => c.Phone.Contains(Phone));
+               baseQuery = baseQuery.Where(c => c.Phone.Contains(Phone));
             }
             if (!string.IsNullOrWhiteSpace(Email))
             {
-               query = query.Where(c => c.Email.Contains(Email));
+               baseQuery = baseQuery.Where(c => c.Email.Contains(Email));
             }
 
-            List<ClientListDTO> client = await query.Select(c => new ClientListDTO
-            {
-                Id = c.Id,
-                Name = c.Name,
-                Phone = c.Phone
-            }).ToListAsync(); 
+             var PaginationResult = await _paginationService.KeysetPaginateAsync(
+                source: baseQuery,
+                keysetQueryDefinition: _ClientKeysetQuery,
+                getReferenceAsync: async id => await _context.Clients.FindAsync(int.Parse(id)),
+                map: q => q.GetClientList(),
+                queryModel: query
+            );
 
-            if (!client.Any())
+            if (PaginationResult.Data.Count == 0)
             {
-                return NotFound("No client was found that met those criteria");
+                return NotFound(new ProblemDetails
+                {
+                    Title = "No clients found",
+                    Detail = "No client was found matching those criteria.",
+                    Status = StatusCodes.Status404NotFound
+                });
             }
 
-            return Ok(client);
+            return Ok(PaginationResult);
         }
-
     }
 }
-
